@@ -82,23 +82,70 @@
   </div>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-let kurulumOlayi;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();kurulumOlayi=e;document.getElementById('kurBtn').style.display='inline-block'});
-function uygulamaKur(){if(kurulumOlayi)kurulumOlayi.prompt()}
-
-let basladi=false,nobetModu=true,elAktif=true,yuzAktif=true,arAktif=false;
-let map,uyduKatman,karanlikKatman,uyduAcik=false;
-let recognition,sentez=window.speechSynthesis;
-let sonElX=.5,sonElY=.5,elGorundu=false;
-
 setInterval(()=>{document.getElementById('saat').innerText=new Date().toTimeString().slice(0,5)},1000);
 if(navigator.getBattery){navigator.getBattery().then(b=>{const g=()=>document.getElementById('sarjHud').innerText=`ENERJİ: %${Math.round(b.level*100)}`;g();b.addEventListener('levelchange',g)})}
 
-// Harici Kütüphaneleri Güvenli Yükle
-function kutuphaneYukle(u,cb){const s=document.createElement('script');s.src=u;s.crossOrigin='anonymous';s.onload=cb;document.head.appendChild(s)}
-const lCss=document.createElement('link');lCss.rel='stylesheet';lCss.href='https:'+'https://unpkg.com;
-kutuphaneYukle('https:'+'https://unpkg.com>{
-  map=L.map('harita',{zoomControl:false}).setView([39.0,35.0],5);
-  karanlikKatman=L.tileLayer('https:'+'//{s}about:sanitized{z}/{x}/{y}{r}.png').addTo(map);
-  uyduKatman=L.tileLayer('https:'+'https://arcgisonline.com{z}/{y}/{x}');
-  
+let basladi=false,nobetModu=true,elAktif=true,yuzAktif=true,arAktif=false,map,uyduAcik=false,uyduKatman,karanlikKatman,recognition,sentez=window.speechSynthesis,sonElX=.5,sonElY=.5,elGorundu=false;
+const P = "https://";
+
+function yukle(u,cb){const s=document.createElement('script');s.src=P+u;s.crossOrigin='anonymous';s.onload=cb;document.head.appendChild(s)}
+const c=document.createElement('link');c.rel='stylesheet';c.href=P+'https://unpkg.com;
+
+yukle('https://unpkg.com>{
+  map=L.map('harita',{zoomControl:false}).setView([39,35],5);
+  karanlikKatman=L.tileLayer(P+'{s}about:sanitized{z}/{x}/{y}{r}.png').addTo(map);
+  uyduKatman=L.tileLayer(P+'https://arcgisonline.com{z}/{y}/{x}');
+  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],14);L.circleMarker([p.coords.latitude,p.coords.longitude],{color:'#00f3ff',radius:6}).addTo(map)});
+});
+yukle('https://cloudflare.com>{});
+yukle('cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js',()=>{});
+yukle('cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js',()=>{});
+
+function haritaKatmanDegistir(){if(!map)return;uyduAcik?(map.removeLayer(uyduKatman),karanlikKatman.addTo(map)):(map.removeLayer(karanlikKatman),uyduKatman.addTo(map));uyduAcik=!uyduAcik}
+function kartEkle(b,i){const k=document.createElement('div');k.className='kart';k.innerHTML=`<div class="baslik">${b}</div>${i}`;document.getElementById('alan').prepend(k)}
+function konus(m){kartEkle("J.A.R.V.I.S.",m);if(!sentez)return;sentez.cancel();const u=new SpeechSynthesisUtterance(m);u.lang='tr-TR';u.rate=1.05;const r=document.getElementById('rek');u.onstart=()=>{r.className='arc speak';document.getElementById('durum').innerText="KONUŞUYOR..."};u.onend=()=>{r.className='arc uyku';document.getElementById('durum').innerText=nobetModu?"NÖBET MODU AKTİF":"BEKLEMEDE";if(nobetModu)setTimeout(dinle,400)};sentez.speak(u)}
+function dinle(){try{if(recognition&&!sentez.speaking)recognition.start()}catch(e){}}
+function nobetModuToggle(){nobetModu=!nobetModu;document.getElementById('btnUyku').classList.toggle('aktif-btn',nobetModu);if(nobetModu)dinle()}
+function biyometriToggle(t){if(t==='el'){elAktif=!elAktif;document.getElementById('btnEl').classList.toggle('aktif-btn',elAktif)}if(t==='yuz'){yuzAktif=!yuzAktif;document.getElementById('btnYuz').classList.toggle('aktif-btn',yuzAktif)}if(t==='ar'){arAktif=!arAktif;document.getElementById('btnAr').classList.toggle('aktif-btn',arAktif)}}
+
+async function sistemBaslatOtomatik(){
+  if(basladi){dinle();return}
+  basladi=true;document.getElementById('hudBilgi').style.display='block';
+  konus("Sistemler aktif Efendim. Sizi dinliyorum.");
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){recognition=new SR();recognition.lang='tr-TR';recognition.onstart=()=>{document.getElementById('rek').className='arc listen';document.getElementById('durum').innerText="DİNLİYORUM..."};recognition.onresult=e=>{const t=e.results[0][0].transcript;kartEkle("SİZ",t);komutIsle(t)};recognition.onend=()=>{if(nobetModu&&!sentez.speaking)setTimeout(dinle,600)};dinle()}
+  const v=document.getElementById('onKameraGoruntu'),cv=document.getElementById('holoTuval'),ctx=cv.getContext('2d');
+  try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}})}catch(e){kartEkle("KAMERA","Kamera izni verilmedi.");return}
+  let h=null,f=null,es=null,ys=null;
+  if(typeof Hands!=='undefined'){h=new Hands({locateFile:x=>P+'cdn.jsdelivr.net/npm/@mediapipe/hands/'+x});h.setOptions({maxNumHands:2,minDetectionConfidence:.6});h.onResults(r=>es=r)}
+  if(typeof FaceMesh!=='undefined'){f=new FaceMesh({locateFile:x=>P+'cdn.jsdelivr.net/npm/@mediapipe/face_mesh/'+x});f.setOptions({maxNumFaces:1,minDetectionConfidence:.6});f.onResults(r=>ys=r)}
+  async function loop(){
+    if(v.readyState===4){
+      cv.width=window.innerWidth;cv.height=window.innerHeight;
+      if(elAktif&&h)await h.send({image:v});if(yuzAktif&&f)await f.send({image:v});
+      ctx.clearRect(0,0,cv.width,cv.height);elGorundu=false;
+      if(elAktif&&es&&es.multiHandLandmarks)for(const lm of es.multiHandLandmarks){elGorundu=true;sonElX=lm[9].x;sonElY=lm[9].y;for(let i=0;i<lm.length;i++){ctx.beginPath();ctx.arc(lm[i].x*cv.width,lm[i].y*cv.height,4.5,0,6.28);ctx.fillStyle='#00f3ff';ctx.fill()}}
+      if(yuzAktif&&ys&&ys.multiFaceLandmarks)for(const fl of ys.multiFaceLandmarks){ctx.fillStyle='#00ff88aa';for(let i=0;i<fl.length;i+=8)ctx.fillRect(fl[i].x*cv.width,fl[i].y*cv.height,2,2)}
+      if(arAktif){const hx=(elGorundu?sonElX:.5)*cv.width,hy=(elGorundu?sonElY-.15:.45)*canvas.height,t=Date.now()*.003;ctx.strokeStyle='#00f3ff';ctx.lineWidth=2;for(let r=25;r<=65;r+=20){ctx.beginPath();ctx.ellipse(hx,hy,r,r*Math.abs(Math.sin(t+r)),t,0,6.28);ctx.stroke()}}
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function komutIsle(m){
+  if(!m||!m.trim())return;document.getElementById('inp').value='';const k=m.toLowerCase();
+  const app={'youtube':P+'https://youtube.com','whatsapp':'whatsapp://send','instagram':'instagram://app','spotify':'spotify://','harita':P+'https://google.com','google':P+'https://google.com'};
+  if(k.includes('aç')||k.includes('gir'))for(let a in app)if(k.includes(a)){konus(a.toUpperCase()+" açılıyor Efendim.");window.open(app[a],'_blank');return}
+  if(k.includes('hologram')){projektorAc();konus("3D Hologram aktif.");return}
+  if(k.includes('harita')&&k.includes('büyüt')){document.getElementById('haritaKutu').classList.add('buyuk');if(map)setTimeout(()=>map.invalidateSize(),350);konus("Harita büyütüldü.");return}
+  if(k.includes('ana ekran')||k.includes('temizle')){projektorKapat();document.getElementById('haritaKutu').classList.remove('buyuk');document.getElementById('alan').innerHTML='';konus("Ana ekrana dönüldü.");return}
+  konus(m+" için arama yapılıyor.");kartEkle("ARAMA",`<a class="btn" href="${P}https://google.com{encodeURIComponent(m)}" target="_blank">Google'da Gör</a>`);
+}
+
+let pA;
+function projektorAc(){if(typeof THREE==='undefined')return;document.getElementById('projektorModal').style.display='flex';const k=document.getElementById('projektorTuval');k.innerHTML='';const s=new THREE.Scene(),c=new THREE.PerspectiveCamera(60,1,.1,100),r=new THREE.WebGLRenderer({alpha:true});r.setSize(320,320);k.appendChild(r.domElement);c.position.z=3;const m=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,2),new THREE.MeshBasicMaterial({color:0x00f3ff,wireframe:true}));s.add(m);(function a(){pA=requestAnimationFrame(a);m.rotation.x+=.01;m.rotation.y+=.015;r.render(s,c)})()}
+function projektorKapat(){document.getElementById('projektorModal').style.display='none';if(pA)cancelAnimationFrame(pA)}
+</script>
+</body>
+</html>
