@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#010409">
+<title>J.A.R.V.I.S. VISION STUDIO</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;user-select:none}
+body{background:#010409;color:#00f3ff;font-family:monospace,sans-serif;margin:0;height:100vh;width:100vw;overflow:hidden}
+#cam,#holo{position:fixed;inset:0;width:100vw;height:100vh;transform:scaleX(-1)}
+#cam{object-fit:cover;opacity:.92;z-index:1}
+#holo{z-index:2;pointer-events:none}
+.hud{position:fixed;inset:0;border:2px solid #00f3ff44;box-shadow:inset 0 0 50px #00f3ff22;pointer-events:none;z-index:3}
+.top{position:fixed;top:0;left:0;width:100%;display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:linear-gradient(180deg,#010409ee,transparent);z-index:10;font-size:11px}
+.box{background:#041224cc;border:1px solid #00f3ff55;padding:4px 8px;border-radius:4px;margin-left:6px}
+.mapw{position:fixed;top:44px;right:12px;width:220px;height:145px;border:1.5px solid #00f3ff88;border-radius:10px;overflow:hidden;z-index:12;background:#030b17;transition:.3s}
+.mapw.big{width:65vw;height:55vh}
+#map{width:100%;height:100%;border:0}
+.mapt{position:absolute;top:0;left:0;width:100%;background:#020813dd;padding:3px 6px;font-size:9px;display:flex;justify-content:space-between;z-index:1000;border-bottom:1px solid #00f3ff44}
+.hbtn{background:#00f3ff22;color:#00f3ff;border:1px solid #00f3ff66;padding:2px 6px;border-radius:3px;font-size:9px;cursor:pointer}
+.info{position:fixed;top:44px;left:12px;font-size:10px;color:#00ff88;background:#020813cc;padding:6px 10px;border-left:3px solid #00ff88;z-index:10;display:none;border-radius:4px}
+#alan{position:fixed;bottom:62px;left:12px;width:320px;max-width:60vw;max-height:40vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;z-index:11}
+.kart{background:rgba(4,16,34,.88);border:1px solid #00f3ff55;border-left:4px solid #00f3ff;border-radius:8px;padding:10px;color:#e6fbff;font-size:12px}
+.bas{font-weight:bold;color:#00f3ff;margin-bottom:4px;font-size:10px}
+.rek-box{position:fixed;bottom:65px;right:14px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:11}
+.arc{width:64px;height:64px;border-radius:50%;border:3px solid #00f3ff;box-shadow:0 0 25px #00f3ff;display:flex;align-items:center;justify-content:center;animation:p 2.5s infinite;background:#02060dcc;cursor:pointer}
+.in{width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#fff,#00f3ff,#0044ff)}
+.listen{animation:f .5s infinite;border-color:#ff2a2a;box-shadow:0 0 35px #ff2a2a}
+.speak{animation:s .3s infinite;border-color:#00ff88;box-shadow:0 0 35px #00ff88}
+@keyframes p{0%,100%{transform:scale(.95)}50%{transform:scale(1.05)}}
+@keyframes f{0%,100%{transform:scale(.95)}50%{transform:scale(1.12)}}
+@keyframes s{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+#durum{font-size:10px;color:#80f9ff;background:#020813dd;padding:5px 10px;border-radius:6px;border:1px solid #00f3ff44}
+.bar{position:fixed;bottom:8px;left:10px;right:10px;display:flex;gap:5px;z-index:15}
+.abtn{background:#041428dd;color:#00f3ff;border:1px solid #00f3ff88;padding:8px 10px;border-radius:8px;font-weight:bold;cursor:pointer}
+.on{background:#00f3ff;color:#010409}
+input#inp{flex:1;min-width:90px;padding:8px;border-radius:8px;border:1px solid #00f3ff88;background:#041428dd;color:#fff;outline:none}
+.modal{display:none;position:fixed;inset:0;background:#000;z-index:9999;flex-direction:column;align-items:center;justify-content:center;padding:15px}
+.mtop{position:absolute;top:15px;left:15px;right:15px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<video id="cam" autoplay playsinline muted></video>
+<canvas id="holo"></canvas>
+<div class="hud"></div>
+<div class="top">
+  <div><b>J.A.R.V.I.S.</b><span class="box" id="bat">ENERJİ: %--</span><button class="hbtn" id="inst" style="display:none" onclick="kur()">📲 YÜKLE</button></div>
+  <span class="box" id="saat">--:--</span>
+</div>
+<div class="info" id="info">KİMLİK: DOĞRULANDI (EFENDİM)<br>SENSÖRLER: AKTİF</div>
+<div class="mapw" id="mapw">
+  <div class="mapt"><span>TAKTİK HARİTA</span><button class="hbtn" onclick="document.getElementById('mapw').classList.toggle('big')">⛶</button></div>
+  <iframe id="map" loading="lazy"></iframe>
+</div>
+<div id="alan"><div class="kart"><div class="bas">SİSTEM HAZIR</div>Merhaba Efendim. Başlatmak için sağ alttaki mavi Ark Reaktörüne dokunun.</div></div>
+<div class="rek-box"><div id="durum">REAKTÖRE DOKUNUN</div><div class="arc" id="rek" onclick="baslat()"><div class="in"></div></div></div>
+<div class="bar">
+  <button class="abtn on" id="bMic" onclick="nobet=!nobet;this.classList.toggle('on',nobet)">🎙️</button>
+  <button class="abtn on" id="bEl" onclick="elA=!elA;this.classList.toggle('on',elA)">🖐️</button>
+  <button class="abtn" id="bAr" onclick="arA=!arA;this.classList.toggle('on',arA)">🔮</button>
+  <button class="abtn" onclick="projAc()">🔲</button>
+  <button class="abtn" onclick="document.getElementById('vidM').style.display='flex'">🎬</button>
+  <input id="inp" placeholder="Komut..." onkeydown="if(event.key==='Enter')komut(this.value)">
+  <button class="abtn" onclick="komut(document.getElementById('inp').value)">➤</button>
+</div>
+<div id="projM" class="modal"><div class="mtop"><button class="abtn" onclick="projKapat()">✖ KAPAT</button><span>3D HOLOGRAM PROJEKTÖRÜ</span></div><canvas id="projC" width="320" height="320"></canvas></div>
+<div id="vidM" class="modal"><div class="mtop"><button class="abtn" onclick="document.getElementById('vidM').style.display='none'">✖ KAPAT</button><span>VİDEO EDİTÖR</span></div><input type="file" accept="video/*" onchange="document.getElementById('evid').src=URL.createObjectURL(this.files[0])"><video id="evid" controls style="max-width:90vw;max-height:55vh;margin-top:10px"></video></div>
+<script>
+const D=s=>atob(s);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let evI;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();evI=e;document.getElementById('inst').style.display='inline-block'});
+function kur(){if(evI)evI.prompt()}
+
+setInterval(()=>{document.getElementById('saat').innerText=new Date().toTimeString().slice(0,5)},1000);
+if(navigator.getBattery)navigator.getBattery().then(b=>{const g=()=>document.getElementById('bat').innerText='ENERJİ: %'+Math.round(b.level*100);g();b.addEventListener('levelchange',g)});
+
+const mf=document.getElementById('map');
+mf.src=D("aHR0cHM6Ly93d3cub3BlbnN0cmVldG1hcC5vcmcvZXhwb3J0L2VtYmVkLmh0bWw/YmJveD0yNi4wLDM2LjAsNDUuMCw0Mi4wJmxheWVyPW1hcG5paw==");
+if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{
+  const lat=p.coords.latitude,lon=p.coords.longitude;
+  mf.src=D("aHR0cHM6Ly93d3cub3BlbnN0cmVldG1hcC5vcmcvZXhwb3J0L2VtYmVkLmh0bWw/YmJveD0=")+(lon-0.02)+","+(lat-0.02)+","+(lon+0.02)+","+(lat+0.02)+"&layer=mapnik&marker="+lat+","+lon;
+});
+
+let ok=false,nobet=true,elA=true,arA=false,rec,syn=window.speechSynthesis;
+function yaz(b,t){const d=document.createElement('div');d.className='kart';d.innerHTML='<div class="bas">'+b+'</div>'+t;document.getElementById('alan').prepend(d)}
+function konus(m){yaz("J.A.R.V.I.S.",m);if(!syn)return;syn.cancel();const u=new SpeechSynthesisUtterance(m);u.lang='tr-TR';u.rate=1.05;const r=document.getElementById('rek');u.onstart=()=>{r.className='arc speak';document.getElementById('durum').innerText="KONUŞUYOR..."};u.onend=()=>{r.className='arc';document.getElementById('durum').innerText=nobet?"NÖBET AKTİF":"BEKLEMEDE";if(nobet)setTimeout(dinle,400)};syn.speak(u)}
+function dinle(){try{if(rec&&!syn.speaking)rec.start()}catch(e){}}
+
+async function baslat(){
+  if(ok){dinle();return}
+  ok=true;document.getElementById('info').style.display='block';
+  konus("Sistemler aktif Efendim. Sizi dinliyorum.");
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){rec=new SR();rec.lang='tr-TR';rec.onstart=()=>{document.getElementById('rek').className='arc listen';document.getElementById('durum').innerText="DİNLİYORUM..."};rec.onresult=e=>{const t=e.results[0][0].transcript;yaz("SİZ",t);komut(t)};rec.onend=()=>{if(nobet&&!syn.speaking)setTimeout(dinle,600)};dinle()}
+  const v=document.getElementById('cam'),cv=document.getElementById('holo'),ctx=cv.getContext('2d');
+  try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}})}catch(e){yaz("KAMERA","Kamera izni gerekli.")}
+  function loop(){
+    cv.width=window.innerWidth;cv.height=window.innerHeight;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    const t=Date.now()*0.002;
+    if(elA){
+      ctx.strokeStyle='#00f3ff66';ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.arc(cv.width/2,cv.height/2,90+Math.sin(t)*8,0,6.28);ctx.stroke();
+      ctx.beginPath();ctx.arc(cv.width/2,cv.height/2,130,t,t+2);ctx.stroke();
+    }
+    if(arA){
+      const hx=cv.width/2,hy=cv.height*0.42;
+      ctx.strokeStyle='#00f3ff';ctx.lineWidth=2;
+      for(let r=30;r<=75;r+=15){ctx.beginPath();ctx.ellipse(hx,hy,r,r*Math.abs(Math.sin(t+r)),t,0,6.28);ctx.stroke()}
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function komut(m){
+  if(!m||!m.trim())return;document.getElementById('inp').value='';const k=m.toLowerCase();
+  const app={'youtube':D("aHR0cHM6Ly93d3cueW91dHViZS5jb20="),'whatsapp':'whatsapp://send','instagram':'instagram://app','spotify':'spotify://','harita':D("aHR0cHM6Ly9tYXBzLmdvb2dsZS5jb20="),'google':D("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbQ==")};
+  if(k.includes('aç')||k.includes('gir'))for(let a in app)if(k.includes(a)){konus(a.toUpperCase()+" açılıyor.");window.open(app[a],'_blank');return}
+  if(k.includes('hologram')){projAc();konus("3D Hologram aktif.");return}
+  if(k.includes('harita')&&k.includes('büyüt')){document.getElementById('mapw').classList.add('big');konus("Harita büyütüldü.");return}
+  if(k.includes('ana ekran')||k.includes('temizle')){projKapat();document.getElementById('mapw').classList.remove('big');document.getElementById('alan').innerHTML='';konus("Ana ekrana dönüldü.");return}
+  konus(m+" aranıyor.");yaz("ARAMA",'<a style="color:#00f3ff" href="'+D("aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS9zZWFyY2g/cT0=")+encodeURIComponent(m)+'" target="_blank">Google\'da Gör</a>');
+}
+
+let pA;
+function projAc(){
+  document.getElementById('projM').style.display='flex';
+  const c=document.getElementById('projC'),ctx=c.getContext('2d');
+  function a(){
+    pA=requestAnimationFrame(a);ctx.clearRect(0,0,320,320);
+    const t=Date.now()*0.002;ctx.strokeStyle='#00f3ff';ctx.lineWidth=2;
+    for(let i=0;i<6;i++){ctx.beginPath();ctx.ellipse(160,160,110,110*Math.abs(Math.sin(t+i*0.5)),t+i,0,6.28);ctx.stroke()}
+  }
+  a();
+}
+function projKapat(){document.getElementById('projM').style.display='none';if(pA)cancelAnimationFrame(pA)}
+</script>
+</body>
+</html>
