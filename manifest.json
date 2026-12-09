@@ -1,0 +1,16 @@
+{
+  "name": "J.A.R.V.I.S. VISION STUDIO",
+  "short_name": "J.A.R.V.I.S.",
+  "start_url": "/jarvis/",
+  "scope": "/jarvis/",
+  "display": "fullscreen",
+  "background_color": "#010409",
+  "theme_color": "#00f3ff",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
