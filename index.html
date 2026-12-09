@@ -80,7 +80,7 @@
     <input type="file" accept="video/*" onchange="document.getElementById('editVideo').src=URL.createObjectURL(this.files[0])" style="color:#00f3ff;margin-bottom:10px">
     <video id="editVideo" controls style="max-width:90vw;max-height:55vh;border:1px solid #00f3ff"></video>
   </div>
-<script>
+  <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 setInterval(()=>{document.getElementById('saat').innerText=new Date().toTimeString().slice(0,5)},1000);
 if(navigator.getBattery){navigator.getBattery().then(b=>{const g=()=>document.getElementById('sarjHud').innerText=`ENERJİ: %${Math.round(b.level*100)}`;g();b.addEventListener('levelchange',g)})}
@@ -126,7 +126,7 @@ async function sistemBaslatOtomatik(){
       ctx.clearRect(0,0,cv.width,cv.height);elGorundu=false;
       if(elAktif&&es&&es.multiHandLandmarks)for(const lm of es.multiHandLandmarks){elGorundu=true;sonElX=lm[9].x;sonElY=lm[9].y;for(let i=0;i<lm.length;i++){ctx.beginPath();ctx.arc(lm[i].x*cv.width,lm[i].y*cv.height,4.5,0,6.28);ctx.fillStyle='#00f3ff';ctx.fill()}}
       if(yuzAktif&&ys&&ys.multiFaceLandmarks)for(const fl of ys.multiFaceLandmarks){ctx.fillStyle='#00ff88aa';for(let i=0;i<fl.length;i+=8)ctx.fillRect(fl[i].x*cv.width,fl[i].y*cv.height,2,2)}
-      if(arAktif){const hx=(elGorundu?sonElX:.5)*cv.width,hy=(elGorundu?sonElY-.15:.45)*canvas.height,t=Date.now()*.003;ctx.strokeStyle='#00f3ff';ctx.lineWidth=2;for(let r=25;r<=65;r+=20){ctx.beginPath();ctx.ellipse(hx,hy,r,r*Math.abs(Math.sin(t+r)),t,0,6.28);ctx.stroke()}}
+      if(arAktif){const hx=(elGorundu?sonElX:.5)*cv.width,hy=(elGorundu?sonElY-.15:.45)*cv.height,t=Date.now()*.003;ctx.strokeStyle='#00f3ff';ctx.lineWidth=2;for(let r=25;r<=65;r+=20){ctx.beginPath();ctx.ellipse(hx,hy,r,r*Math.abs(Math.sin(t+r)),t,0,6.28);ctx.stroke()}}
     }
     requestAnimationFrame(loop);
   }
