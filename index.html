@@ -85,16 +85,17 @@ if(navigator.getBattery)navigator.getBattery().then(b=>{const g=()=>document.get
 let basladi=false,nobetModu=true,elAktif=true,yuzAktif=true,arAktif=false,map,uyduAcik=false,uyduKatman,karanlikKatman,recognition,sentez=window.speechSynthesis,sonElX=.5,sonElY=.5,elGorundu=false;
 const P="https://";
 function yukle(u,cb){const s=document.createElement('script');s.src=P+u;s.crossOrigin='anonymous';s.onload=cb;document.head.appendChild(s)}
-const c=document.createElement('link');c.rel='stylesheet';c.href=P+'https://unpkg.com;
-yukle('https://unpkg.com>{
-  map=L.map('harita',{zoomControl:false}).setView([39,35],5);
-  karanlikKatman=L.tileLayer(P+'{s}about:sanitized{z}/{x}/{y}{r}.png').addTo(map);
-  uyduKatman=L.tileLayer(P+'https://arcgisonline.com{z}/{y}/{x}');
-  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],14);L.circleMarker([p.coords.latitude,p.coords.longitude],{color:'#00f3ff',radius:6}).addTo(map)});
-});
-yukle('https://cloudflare.com>{});
-yukle('cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js',()=>{});
-yukle('cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js',()=>{});
+// const c=document.createElement...
+// yukle('https://unpkg.com>{
+//   map=L.map...
+//   karanlikKatman=...
+//   uyduKatman=...
+//   if(navigator.geolocation)...
+// });
+// yukle('https://cloudflare.com>{});
+// yukle('cdn.jsdelivr.net...
+// yukle('cdn.jsdelivr.net...
+  
 function haritaKatmanDegistir(){if(!map)return;uyduAcik?(map.removeLayer(uyduKatman),karanlikKatman.addTo(map)):(map.removeLayer(karanlikKatman),uyduKatman.addTo(map));uyduAcik=!uyduAcik}
 function kartEkle(b,i){const k=document.createElement('div');k.className='kart';k.innerHTML='<div class="baslik">'+b+'</div>'+i;document.getElementById('alan').prepend(k)}
 function konus(m){kartEkle("J.A.R.V.I.S.",m);if(!sentez)return;sentez.cancel();const u=new SpeechSynthesisUtterance(m);u.lang='tr-TR';u.rate=1.05;const r=document.getElementById('rek');u.onstart=()=>{r.className='arc speak';document.getElementById('durum').innerText="KONUŞUYOR..."};u.onend=()=>{r.className='arc uyku';document.getElementById('durum').innerText=nobetModu?"NÖBET MODU AKTİF":"BEKLEMEDE";if(nobetModu)setTimeout(dinle,400)};sentez.speak(u)}
